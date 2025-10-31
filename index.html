@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Navrose stitching nap data </title><meta name="title" content="Navrose stitching nap data "><meta name="description" content="Measurements "><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Measurements - Navrose Stitching Point</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        :root {
+            --bg-primary: #f3f4f6;
+            --bg-secondary: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --accent-primary: #4f46e5;
+            --accent-hover: #4338ca;
+            --border-color: #d1d5db;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+        }
+        .form-input, .form-textarea {
+            width: 100%; padding: 0.65rem; border: 1px solid var(--border-color);
+            border-radius: 0.5rem; transition: all 0.2s;
+        }
+        .form-input:focus, .form-textarea:focus {
+            outline: none; border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 15%, transparent);
+        }
+        .fraction-display {
+            min-width: 40px;
+            text-align: left;
+        }
+        .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: #111827; color: white; padding: 0.75rem 1.25rem; border-radius: 0.75rem; box-shadow: 0 6px 18px rgba(0,0,0,0.2); transition: all .3s ease-in-out; z-index:1200; transform: translateY(20px); opacity: 0; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .table-container { max-height: 60vh; overflow-y: auto; }
+        thead th { position: sticky; top: 0; background-color: #f9fafb; z-index: 10; }
+        .hidden { display: none; }
+    </style>
+
+
+
+    <div class="max-w-6xl mx-auto">
+        <header class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <h1 class="text-2xl font-bold text-gray-800">Customer Measurements</h1>
+            <div class="flex items-center gap-4">
+                <button id="sync-btn" class="bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 flex items-center gap-2">
+                    <svg id="sync-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0011.664 0l3.181-3.183m-11.664 0l3.181-3.183a8.25 8.25 0 00-11.664 0l3.181 3.183"></path>
+                    </svg>
+                    <span id="sync-text">Sync</span>
+                </button>
+                <a href="index.html" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">← Back to Main App</a>
+            </div>
+        </header>
+
+        <div id="main-view">
+            <div class="bg-white p-4 rounded-lg shadow-md mb-6 flex flex-wrap justify-between items-center gap-4">
+                <div class="flex-grow">
+                    <label for="search-input" class="sr-only">Find Customer</label>
+                    <input type="search" id="search-input" placeholder="Search by Name or Mobile..." class="form-input w-full">
+                </div>
+                <button id="add-new-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 whitespace-nowrap">+ Add New</button>
+            </div>
+            <div class="bg-white rounded-lg shadow-md">
+                <div id="customer-table-container" class="table-container">
+                    <table class="w-full text-sm text-left text-gray-500">
+                        <thead class="text-xs text-gray-700 uppercase">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">Name</th>
+                                <th scope="col" class="px-6 py-3">Mobile</th>
+                                <th scope="col" class="px-6 py-3">Length</th>
+                                <th scope="col" class="px-6 py-3">Chest</th>
+                                <th scope="col" class="px-6 py-3">Waist</th>
+                                <th scope="col" class="px-6 py-3">Last Updated</th>
+                                <th scope="col" class="px-6 py-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customer-table-body">
+                            <!-- Rows will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <form id="measurement-form" class="bg-white p-6 rounded-lg shadow-md space-y-6 hidden mt-6">
+             <input type="hidden" id="measurement-id">
+            <h2 id="form-title" class="text-xl font-bold text-gray-800">New Measurement Entry</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-b pb-6">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+                    <input type="text" id="name" class="form-input mt-1" required="">
+                </div>
+                <div>
+                    <label for="mobile" class="block text-sm font-medium text-gray-700">Mobile No.</label>
+                    <input type="tel" id="mobile" class="form-input mt-1" required="">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
+                <!-- Measurement Fields -->
+                <div><label for="length" class="block text-sm font-medium text-gray-700">Length</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="length" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="chest" class="block text-sm font-medium text-gray-700">Chest</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="chest" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="waist" class="block text-sm font-medium text-gray-700">Waist</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="waist" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="hip" class="block text-sm font-medium text-gray-700">Hip</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="hip" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="pate" class="block text-sm font-medium text-gray-700">Pate (Stomach)</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="pate" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="ghera" class="block text-sm font-medium text-gray-700">Ghera (Flare)</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="ghera" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="sleeves_length" class="block text-sm font-medium text-gray-700">Sleeves Length</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="sleeves_length" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="sleeve_mori" class="block text-sm font-medium text-gray-700">Sleeve Mori (Opening)</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="sleeve_mori" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="bottom_length" class="block text-sm font-medium text-gray-700">Bottom Length</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="bottom_length" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="bottom_mori" class="block text-sm font-medium text-gray-700">Bottom Mori (Opening)</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="bottom_mori" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="neck_front" class="block text-sm font-medium text-gray-700">Neck Front</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="neck_front" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+                <div><label for="neck_back" class="block text-sm font-medium text-gray-700">Neck Back</label><div class="flex items-center gap-2 mt-1"><input type="number" step="0.25" id="neck_back" class="form-input measurement-input"><span class="fraction-display text-gray-600 font-mono"></span></div></div>
+            </div>
+
+            <div class="border-t pt-6">
+                <label for="note" class="block text-sm font-medium text-gray-700">Note</label>
+                <textarea id="note" class="form-textarea mt-1" rows="3"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" id="cancel-btn" class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg">Cancel</button>
+                <button type="submit" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg">Save Measurement</button>
+            </div>
+        </form>
+
+    </div>
+
+    <div id="toast" class="toast">Toast message</div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0_DQIiyaVQllFH4pxH1Dm3r2kFXXoOgc",
+            authDomain: "navrosetailorapp.firebaseapp.com",
+            databaseURL: "https://navrosetailorapp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "navrosetailorapp",
+            storageBucket: "navrosetailorapp.firebasestorage.app"
+        };
+        
+        // --- APP STATE & DOM ELEMENTS ---
+        let db;
+        let measurements = [];
+        const measurementFields = [
+            'length', 'chest', 'waist', 'hip', 'pate', 'ghera', 
+            'sleeves_length', 'sleeve_mori', 'bottom_length', 'bottom_mori',
+            'neck_front', 'neck_back'
+        ];
+        
+        const mainView = document.getElementById('main-view');
+        const formView = document.getElementById('measurement-form');
+        const formTitle = document.getElementById('form-title');
+        const tableBody = document.getElementById('customer-table-body');
+        const addNewBtn = document.getElementById('add-new-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const searchInput = document.getElementById('search-input');
+        const syncBtn = document.getElementById('sync-btn');
+        
+        // --- UTILITIES ---
+        function showToast(message, duration = 3000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        function toFraction(value) {
+            if (value === null || value === '' || isNaN(value)) return '';
+            const intPart = Math.floor(value);
+            const decimalPart = value - intPart;
+            let fraction = '';
+            if (decimalPart === 0.25) fraction = ' ¼';
+            else if (decimalPart === 0.5) fraction = ' ½';
+            else if (decimalPart === 0.75) fraction = ' ¾';
+            return intPart > 0 ? `${intPart}${fraction}` : fraction.trim();
+        }
+
+        function showView(viewName) {
+            mainView.classList.toggle('hidden', viewName !== 'main');
+            formView.classList.toggle('hidden', viewName !== 'form');
+        }
+
+        // --- FIREBASE & DATA HANDLING ---
+        function initializeFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+            } catch (e) {
+                console.error("Firebase initialization failed:", e);
+                showToast("Connection to database failed.", 5000);
+            }
+        }
+        
+        function loadLocalData() {
+            const measurementData = JSON.parse(localStorage.getItem('customerMeasurements')) || [];
+            const mainCustomerData = JSON.parse(localStorage.getItem('tailorCustomerData')) || [];
+            
+            const mergedCustomers = {};
+
+            // Prioritize main customer data for name/id
+            mainCustomerData.forEach(customer => {
+                if (customer.mobile) {
+                    mergedCustomers[customer.mobile] = { ...customer };
+                }
+            });
+
+            // Merge measurement data
+            measurementData.forEach(meas => {
+                if (meas.mobile) {
+                    if (mergedCustomers[meas.mobile]) {
+                        // Customer exists, merge measurement data into it, preserving main app data like id/name
+                        const { id, name, mobile, address, ...restOfMeas } = meas;
+                        Object.assign(mergedCustomers[meas.mobile], restOfMeas);
+                    } else {
+                        // Measurement exists but no main customer profile, add it as a new entry
+                        mergedCustomers[meas.mobile] = { ...meas };
+                    }
+                }
+            });
+
+            measurements = Object.values(mergedCustomers);
+            saveLocalData(); // Persist the merged data back to the measurements storage for consistency
+            renderTable(measurements);
+        }
+
+
+        function saveLocalData() {
+            localStorage.setItem('customerMeasurements', JSON.stringify(measurements));
+        }
+
+        async function syncData() {
+            if (!db) { showToast("Not connected to the database."); return; }
+            const syncIcon = document.getElementById('sync-icon');
+            const syncText = document.getElementById('sync-text');
+
+            syncIcon.classList.add('animate-spin');
+            syncText.textContent = 'Syncing...';
+            syncBtn.disabled = true;
+
+            try {
+                // Fetch remote data
+                const snapshot = await db.ref('measurements').once('value');
+                const remoteData = snapshot.val() || {};
+                const remoteArray = Object.values(remoteData);
+
+                // Merge logic
+                const combined = {};
+                measurements.forEach(item => combined[item.id] = item);
+                remoteArray.forEach(item => {
+                    if (!combined[item.id] || new Date(item.lastUpdated) > new Date(combined[item.id].lastUpdated)) {
+                        combined[item.id] = item;
+                    }
+                });
+                
+                measurements = Object.values(combined);
+
+                // Push merged data back to Firebase
+                const dataToPush = measurements.reduce((obj, item) => ({ ...obj, [item.id]: item }), {});
+                await db.ref('measurements').set(dataToPush);
+
+                saveLocalData();
+                renderTable(measurements);
+                showToast('Sync successful!');
+            } catch (error) {
+                console.error('Sync failed:', error);
+                showToast('Sync failed. Check connection.', 5000);
+            } finally {
+                syncIcon.classList.remove('animate-spin');
+                syncText.textContent = 'Sync';
+                syncBtn.disabled = false;
+            }
+        }
+
+        // --- UI RENDERING & FORM HANDLING ---
+        function renderTable(data) {
+            tableBody.innerHTML = '';
+            if (data.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500">No customers found.</td></tr>`;
+                return;
+            }
+
+            data.sort((a,b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+
+            data.forEach(customer => {
+                const row = `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 font-medium text-gray-900">${customer.name || 'N/A'}</td>
+                        <td class="px-6 py-4">${customer.mobile || 'N/A'}</td>
+                        <td class="px-6 py-4">${toFraction(customer.length)}</td>
+                        <td class="px-6 py-4">${toFraction(customer.chest)}</td>
+                        <td class="px-6 py-4">${toFraction(customer.waist)}</td>
+                        <td class="px-6 py-4 text-xs">${customer.lastUpdated ? new Date(customer.lastUpdated).toLocaleDateString() : 'N/A'}</td>
+                        <td class="px-6 py-4 flex gap-2">
+                            <button onclick="viewCustomer('${customer.id}')" class="font-medium text-indigo-600 hover:text-indigo-900">View/Edit</button>
+                            <button onclick="deleteCustomer('${customer.id}')" class="font-medium text-red-600 hover:text-red-900">Delete</button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+        
+        function resetForm() {
+            formView.reset();
+            document.getElementById('measurement-id').value = '';
+            document.querySelectorAll('.fraction-display').forEach(span => span.textContent = '');
+        }
+
+        function handleAddNew() {
+            resetForm();
+            formTitle.textContent = 'New Measurement Entry';
+            showView('form');
+        }
+
+        function viewCustomer(id) {
+            const customer = measurements.find(c => c.id.toString() === id.toString());
+            if (!customer) {
+                showToast('Customer not found.');
+                return;
+            }
+            resetForm();
+            formTitle.textContent = `Edit Measurement for ${customer.name}`;
+            document.getElementById('measurement-id').value = customer.id;
+            document.getElementById('name').value = customer.name || '';
+            document.getElementById('mobile').value = customer.mobile || '';
+            document.getElementById('note').value = customer.note || '';
+            
+            measurementFields.forEach(field => {
+                const input = document.getElementById(field);
+                if (input) {
+                    input.value = customer[field] || '';
+                    input.dispatchEvent(new Event('input')); // Trigger fraction update
+                }
+            });
+            showView('form');
+        }
+
+        function deleteCustomer(id) {
+            if (confirm('Are you sure you want to delete this customer profile? This will remove them from the main app as well.')) {
+                const customerToDelete = measurements.find(c => c.id.toString() === id.toString());
+                if (!customerToDelete) return;
+
+                // Remove from local measurements
+                measurements = measurements.filter(c => c.id.toString() !== id.toString());
+                saveLocalData();
+
+                // Remove from main app customer data
+                let mainCustomers = JSON.parse(localStorage.getItem('tailorCustomerData')) || [];
+                mainCustomers = mainCustomers.filter(c => c.mobile !== customerToDelete.mobile);
+                localStorage.setItem('tailorCustomerData', JSON.stringify(mainCustomers));
+
+                renderTable(measurements);
+                showToast('Customer deleted from both apps.');
+            }
+        }
+        
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeFirebase();
+            loadLocalData();
+
+            // Update fraction display on input
+            document.querySelectorAll('.measurement-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    const fractionDisplay = e.target.nextElementSibling;
+                    if (fractionDisplay) {
+                        fractionDisplay.textContent = toFraction(value);
+                    }
+                });
+            });
+
+            // Search functionality
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                const filtered = measurements.filter(c => 
+                    (c.name && c.name.toLowerCase().includes(query)) ||
+                    (c.mobile && c.mobile.includes(query))
+                );
+                renderTable(filtered);
+            });
+
+            // Form submission
+            formView.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('measurement-id').value;
+                const mobile = document.getElementById('mobile').value.trim();
+                const name = document.getElementById('name').value.trim();
+
+                if (!name || !mobile) {
+                    showToast('Name and Mobile are required.');
+                    return;
+                }
+
+                // Sync with main app's customer data first
+                let mainCustomers = JSON.parse(localStorage.getItem('tailorCustomerData')) || [];
+                const mainCustomerIndex = mainCustomers.findIndex(c => c.mobile === mobile);
+                
+                let customerId = id;
+                const nowISO = new Date().toISOString();
+
+                if (mainCustomerIndex === -1) {
+                    // Customer does not exist in main app data, so add them
+                    customerId = id || String(Date.now());
+                    mainCustomers.push({
+                        id: customerId,
+                        name: name,
+                        mobile: mobile,
+                        address: '', // default empty address
+                        lastUpdated: nowISO
+                    });
+                } else {
+                    // Customer exists, update their name and lastUpdated timestamp
+                    mainCustomers[mainCustomerIndex].name = name;
+                    mainCustomers[mainCustomerIndex].lastUpdated = nowISO;
+                    // Ensure the ID is consistent
+                    customerId = mainCustomers[mainCustomerIndex].id;
+                }
+                localStorage.setItem('tailorCustomerData', JSON.stringify(mainCustomers));
+
+                const newMeasurement = {
+                    id: customerId,
+                    name: name,
+                    mobile: mobile,
+                    note: document.getElementById('note').value.trim(),
+                    lastUpdated: nowISO
+                };
+
+                measurementFields.forEach(field => {
+                    const val = parseFloat(document.getElementById(field).value);
+                    newMeasurement[field] = isNaN(val) ? null : val;
+                });
+                
+                const measurementIndex = measurements.findIndex(c => c.mobile === mobile);
+                if (measurementIndex > -1) { // Editing
+                    measurements[measurementIndex] = { ...measurements[measurementIndex], ...newMeasurement };
+                } else { // Adding new
+                    measurements.push(newMeasurement);
+                }
+
+                saveLocalData();
+                renderTable(measurements);
+                showToast(`Measurement ${id ? 'updated' : 'saved'}.`);
+                showView('main');
+            });
+            
+            addNewBtn.addEventListener('click', handleAddNew);
+            cancelBtn.addEventListener('click', () => showView('main'));
+            syncBtn.addEventListener('click', syncData);
+        });
+
+        // Make functions globally accessible for inline onclick handlers
+        window.viewCustomer = viewCustomer;
+        window.deleteCustomer = deleteCustomer;
+    </script>
+
+<script src="./script.js"></script></body></html>
